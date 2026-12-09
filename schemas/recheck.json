@@ -8,7 +8,7 @@
   "properties": {
     "summary": {
       "type": "string",
-      "description": "Everyday English, two to four short sentences: what changed since the last review and what is still open."
+      "description": "Private note for the reviewer, never posted: one or two sentences on what changed and what is still open."
     },
     "threads": {
       "type": "array",
@@ -35,7 +35,7 @@
           },
           "reply": {
             "type": "string",
-            "description": "What to post in the thread, in everyday English: one to three short sentences with the evidence (file:line or commit). Empty string when no reply is needed."
+            "description": "What to post in the thread: one or two short everyday-English sentences with the evidence (file:line or commit). Empty string when no reply is needed."
           }
         }
       }
@@ -81,7 +81,7 @@
           },
           "body": {
             "type": "string",
-            "description": "The comment as it will be posted, in everyday English: what is wrong, a concrete example of when it breaks, and how to fix it."
+            "description": "The comment as it will be posted: at most three short sentences (about 60 words) saying what is wrong and what to change. No background or recap."
           }
         }
       }
