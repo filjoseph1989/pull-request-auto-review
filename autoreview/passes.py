@@ -7,7 +7,7 @@ import json
 from . import claude, config, github
 from .config import BLOCKING, CONFIG, SETTLED
 from .gates import gates
-from .payloads import approval, reply_body, review_payload, review_summary, split_findings
+from .payloads import approval, private_notes, reply_body, review_payload, split_findings
 from .posting import apply
 from .util import log, notify
 from .workspace import checkout, drop_checkout, rubric, ticket_text, write_ctx
@@ -37,16 +37,15 @@ def review_pass(key: str, pr: dict, entry: dict) -> None:
 
     round_no = entry.get("round", 0) + 1
     inline, outside = split_findings(out["findings"], diff)
-    summary = review_summary(out)
-    draft: dict = {"action": "review", "findings": out["findings"]}
+    draft: dict = {"action": "review", "findings": out["findings"], "notes": private_notes(out)}
     if out["findings"]:
-        draft["review"] = review_payload(pr, round_no, summary, inline, outside)
+        draft["review"] = review_payload(pr, round_no, inline, outside)
     else:
         verdict, reasons = gates(repo, pr, threads_blocked=False)
         if verdict == "pass":
-            draft["approve"] = approval(pr, round_no, summary + "\n\nNo problems found" + checks_note())
+            draft["approve"] = approval(pr, round_no, "No problems found" + checks_note())
         else:
-            draft["review"] = review_payload(pr, round_no, summary, [], [], f"No problems found. Not approving yet because of: {', '.join(reasons)}.")
+            draft["review"] = review_payload(pr, round_no, [], [], f"No problems found. Not approving yet because of: {', '.join(reasons)}.")
     apply(key, pr, draft)
     entry["round"] = round_no
 
@@ -92,7 +91,7 @@ def recheck_pass(key: str, pr: dict, entry: dict, last_sha: str, threads: list[d
 
     verdicts = {v["thread"]: v for v in out["threads"] if v["thread"] in keyed}
     missing = [k for k in keyed if k not in verdicts]
-    draft: dict = {"action": "recheck", "verdicts": out["threads"], "replies": [], "resolve": [], "unresolve": []}
+    draft: dict = {"action": "recheck", "notes": out["summary"], "verdicts": out["threads"], "replies": [], "resolve": [], "unresolve": []}
     for k, v in verdicts.items():
         thread = keyed[k]
         if author_replied[k] and v["reply"].strip():
@@ -110,18 +109,18 @@ def recheck_pass(key: str, pr: dict, entry: dict, last_sha: str, threads: list[d
         verdict, reasons = "block", reasons + [f"{len(blocking_new)} new finding(s)"]
 
     if verdict == "pass":
-        draft["approve"] = approval(pr, round_no, f"{out['summary']}\n\nEvery comment has been handled" + checks_note())
+        draft["approve"] = approval(pr, round_no, "Every comment has been handled" + checks_note())
         if out["new_findings"]:
-            draft["review"] = review_payload(pr, round_no, "A few small notes on the latest changes. None of them block this PR:", *split_findings(out["new_findings"], diff))
+            draft["review"] = review_payload(pr, round_no, *split_findings(out["new_findings"], diff), note="Small notes only; none of them block this PR.")
     elif verdict == "wait" and not out["new_findings"]:
         log(f"{key}: threads settled, waiting on {', '.join(reasons)}")
         entry["pending_approval"] = True
     elif rerequested:
-        # The author asked for another look: say where things stand.
-        still = f"Still waiting on: {', '.join(reasons)}." if reasons else ""
-        draft["review"] = review_payload(pr, round_no, out["summary"], *split_findings(out["new_findings"], diff), extra=still)
+        # The author asked for another look: one line on where things stand, the rest is in the threads.
+        still = f"Not approving yet: {', '.join(reasons)}." if reasons else ""
+        draft["review"] = review_payload(pr, round_no, *split_findings(out["new_findings"], diff), note=still)
     elif out["new_findings"]:
-        draft["review"] = review_payload(pr, round_no, "I found some new problems in the latest changes:", *split_findings(out["new_findings"], diff))
+        draft["review"] = review_payload(pr, round_no, *split_findings(out["new_findings"], diff))
     if human:
         notify("needs you", f"{key}: {len(human)} thread(s) need your call")
     apply(key, pr, draft)

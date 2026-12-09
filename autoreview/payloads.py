@@ -53,15 +53,15 @@ def reply_body(verdict: str, reply: str) -> str:
     return f"**{VERDICT_WORDS.get(verdict, verdict)}** _(checked {CONFIG['review_label']})_\n\n{reply}"
 
 
-def review_summary(out: dict) -> str:
-    """The review pass's summary, requirement checklist and release steps as one markdown body."""
-    parts = [out["summary"]]
+def private_notes(out: dict) -> str:
+    """The review pass's summary, requirement checklist and release steps. Kept in the draft for me,
+    never posted: developers read the line comments, not a long review body."""
+    parts = [out.get("summary", "")]
     if out.get("ticket_coverage"):
-        lines = [f"*   **{c['requirement']}: {c['status'].rstrip('.')}.** {c['note']}" for c in out["ticket_coverage"]]
-        parts.append("**Checking the requirements:**\n" + "\n".join(lines))
+        parts += [f"- {c['requirement']}: {c['status']}. {c['note']}" for c in out["ticket_coverage"]]
     if out.get("before_release", "").strip():
-        parts.append(f"**Before we can release this:** {out['before_release'].strip()}")
-    return "\n\n".join(parts)
+        parts.append(f"Before release: {out['before_release'].strip()}")
+    return "\n".join(p for p in parts if p)
 
 
 def split_findings(findings: list[dict], diff: str) -> tuple[list[dict], list[dict]]:
@@ -72,14 +72,19 @@ def split_findings(findings: list[dict], diff: str) -> tuple[list[dict], list[di
     return inline, outside
 
 
-def review_payload(pr: dict, round_no: int, summary: str, inline: list[dict], outside: list[dict], extra: str = "") -> dict:
-    body = [header(round_no), "", summary]
-    if extra:
-        body += ["", extra]
+def marker(pr: dict, round_no: int) -> str:
+    return f"<!-- auto-review sha={pr['headRefOid']} round={round_no} -->"
+
+
+def review_payload(pr: dict, round_no: int, inline: list[dict], outside: list[dict], note: str = "") -> dict:
+    """A review whose body is only the header, plus whatever can't sit on a line: comments on lines
+    this PR didn't change, and a one-line note (e.g. why approval is held back)."""
+    body = [header(round_no)]
+    if note:
+        body += ["", note]
     if outside:
-        body += ["", "**Comments on lines this PR didn't change:**"]
-        body += [f"- `{f['path']}:{f['line']}`: {comment_body(f)}" for f in outside]
-    body += ["", f"<!-- auto-review sha={pr['headRefOid']} round={round_no} -->"]
+        body += [""] + [f"- `{f['path']}:{f['line']}`: {comment_body(f)}" for f in outside]
+    body += ["", marker(pr, round_no)]
     return {
         "commit_id": pr["headRefOid"],
         "event": "COMMENT",
@@ -88,6 +93,6 @@ def review_payload(pr: dict, round_no: int, summary: str, inline: list[dict], ou
     }
 
 
-def approval(pr: dict, round_no: int, summary: str) -> dict:
-    body = f"{header(round_no)}\n\n{summary}\n\n<!-- auto-review sha={pr['headRefOid']} round={round_no} -->"
+def approval(pr: dict, round_no: int, note: str) -> dict:
+    body = f"{header(round_no)}\n\n{note}\n\n{marker(pr, round_no)}"
     return {"commit_id": pr["headRefOid"], "event": "APPROVE", "body": body}

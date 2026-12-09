@@ -9,7 +9,7 @@
   "properties": {
     "summary": {
       "type": "string",
-      "description": "Everyday English for someone who doesn't know the code. Shape: one short paragraph saying what the PR changes and why it matters (explain any technical term in a few plain words, e.g. 'saved in the browser (localStorage)'); then 'It also does a few other things:' and a short markdown bullet list, if there are other changes; then one or two sentences with the overall verdict, ending with the problems that need fixing as a numbered list (one plain sentence each), if there are any."
+      "description": "Private note for the reviewer, never posted: two or three sentences on what the PR changes and the overall verdict."
     },
     "ticket_coverage": {
       "type": "array",
@@ -80,14 +80,14 @@
           },
           "body": {
             "type": "string",
-            "description": "The comment as it will be posted, in everyday English: what is wrong, a concrete example of when it breaks, and how to fix it."
+            "description": "The comment as it will be posted: at most three short sentences (about 60 words) saying what is wrong and what to change. No background or recap."
           }
         }
       }
     },
     "before_release": {
       "type": "string",
-      "description": "Everyday English: steps outside the code that must happen before release (deploys, settings, other teams). Empty string if none."
+      "description": "Private note, never posted: steps outside the code before release. Empty string if none. Anything the developer must act on also goes in findings."
     }
   }
 }
