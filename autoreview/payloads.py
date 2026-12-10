@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import re
 
-from .config import CONFIG
-
 
 def commentable_lines(diff: str) -> dict[str, set[int]]:
     """RIGHT-side lines GitHub accepts inline comments on: added or context lines inside a hunk."""
@@ -35,11 +33,10 @@ ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "
 
 
 def header(round_no: int) -> str:
-    """E.g. '**First round of review (with AI help):**'."""
-    label = CONFIG["review_label"]
+    """E.g. '**First round of review:**'."""
     if 0 < round_no <= len(ORDINALS):
-        return f"**{ORDINALS[round_no - 1]} round of review ({label}):**"
-    return f"**Review round {round_no} ({label}):**"
+        return f"**{ORDINALS[round_no - 1]} round of review:**"
+    return f"**Review round {round_no}:**"
 
 
 def comment_body(finding: dict) -> str:
@@ -50,7 +47,7 @@ def comment_body(finding: dict) -> str:
 
 
 def reply_body(verdict: str, reply: str) -> str:
-    return f"**{VERDICT_WORDS.get(verdict, verdict)}** _(checked {CONFIG['review_label']})_\n\n{reply}"
+    return f"**{VERDICT_WORDS.get(verdict, verdict)}**\n\n{reply}"
 
 
 def private_notes(out: dict) -> str:
