@@ -25,12 +25,10 @@ Claude runs with read-only tools (`Read`, `Grep`, `Glob`, and `git log/show/diff
 
 Developers read the line comments and little else, so the job keeps everything on the lines: no long review body, and each comment is short. Everything posted is in everyday English: short sentences, common words, and any technical term explained. The prompts ask for this and `autoreview/payloads.py` formats it.
 
-- **Review body:** just `**First round of review (with AI help):**` (then Second, Third, …). It only holds more when something can't sit on a line: a comment on a line the PR didn't change, or one line on why approval is held back.
+- **Review body:** just `**First round of review:**` (then Second, Third, …). It only holds more when something can't sit on a line: a comment on a line the PR didn't change, or one line on why approval is held back.
 - **Inline comments:** a plain headline plus `Must fix`, `Should fix` or `Small thing, optional` (and `was already there before this PR` when it predates the PR), then at most three short sentences: what's wrong and what to change. A missed acceptance criterion or a before-release step that needs action is also posted on the line it's most about.
-- **Thread replies:** `Fixed`, `Not fixed yet`, `OK, no change needed` or `Needs a person to decide`, marked `(checked with AI help)`, then one or two sentences.
+- **Thread replies:** `Fixed`, `Not fixed yet`, `OK, no change needed` or `Needs a person to decide`, then one or two sentences.
 - **Not posted:** Claude's summary, the per-requirement check and release notes are kept for me as `notes` in the draft under `drafts/`.
-
-The "(with AI help)" text comes from `review_label` in `config.toml`.
 
 ## Checking on it
 
@@ -126,7 +124,6 @@ Main knobs in `config.toml`:
 | `max_rounds` | Past this many rounds the job stops and notifies once |
 | `max_changed_lines` | Bigger PRs are reviewed but never approved |
 | `max_prs_per_run` | PRs processed per 10-minute cycle |
-| `review_label` | The "(with AI help)" text in review headers and replies |
 | `retention_days` | Drafts and logs older than this are deleted |
 
 ## Modes
